@@ -157,4 +157,18 @@ def create_screening(screening: ScreeningCreate):
     if event is None:
         raise HTTPException(status_code=409, detail="Event code already in use.")
 
-    return event    
+    return event   
+
+@app.get("/api/events/search", dependencies=[Depends(require_customer_id)])
+def search_events(name: str):
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
+        return connection.execute(
+            """
+            SELECT *
+            FROM events
+            WHERE starts_at > NOW()
+              AND strpos(lower(name), lower(%s)) > 0
+            ORDER BY starts_at, id
+            """,
+            (name,),
+        ).fetchall() 
