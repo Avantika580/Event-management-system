@@ -53,14 +53,14 @@ def login_customer(request: RegisterRequest):
 
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         customer = connection.execute(
-            "SELECT id, password_hash FROM users WHERE email = %s",
+            "SELECT id, password_hash, role FROM users WHERE email = %s",
             (email,),
         ).fetchone()
 
     if customer is None:
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
-    customer_id, stored_hash = customer
+    customer_id, stored_hash, role = customer
     if not password_hasher.verify(request.password.get_secret_value(), stored_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
@@ -74,7 +74,7 @@ def login_customer(request: RegisterRequest):
         algorithm="HS256",
     )
 
-    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in}
+    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in, "role": role}
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
