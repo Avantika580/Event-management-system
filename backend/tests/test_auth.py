@@ -33,3 +33,26 @@ def test_register_saves_customer_and_returns_201(monkeypatch):
     role, stored_hash = customer
     assert role == "customer"
     assert PasswordHash.recommended().verify(password, stored_hash)
+
+def test_register_duplicate_email_returns_409_and_keeps_one_customer(monkeypatch):
+    test_db_url = os.environ["TEST_DATABASE_URL"]
+    monkeypatch.setenv("DATABASE_URL", test_db_url)
+
+    email = f"customer-{uuid4().hex}@example.com"
+    payload = {"email": email, "password": "ExamplePass123!"}
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        first = client.post("/api/auth/register", json=payload)
+        second = client.post("/api/auth/register", json=payload)
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+    assert second.json()["detail"] == "Email already registered."
+
+    with psycopg.connect(test_db_url) as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM users WHERE email = %s",
+            (email,),
+        ).fetchone()[0]
+
+    assert count == 1
