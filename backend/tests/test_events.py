@@ -152,6 +152,15 @@ def test_admin_can_create_screening(monkeypatch):
                 json=screening,
             )
 
+            duplicate = client.post(
+                "/api/events",
+                headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+                json={**screening, "seats_available": 10},
+            )
+
+            assert duplicate.status_code == 409
+            assert duplicate.json()["detail"] == "Event code already in use."
+
         assert response.status_code == 201
         event_id = response.json()["id"]
 
