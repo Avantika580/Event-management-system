@@ -4,6 +4,9 @@ from app.main import app
 import os
 from uuid import uuid4
 import psycopg
+from datetime import UTC, datetime, timedelta
+
+import jwt
 
 
 def test_list_events_without_token_returns_401():
@@ -178,10 +181,8 @@ def test_admin_can_create_screening(monkeypatch):
             )
             connection.execute("DELETE FROM users WHERE email = %s", (email,))
 
-def test_search_events_by_name(monkeypatch):
-    from datetime import UTC, datetime, timedelta
-
-    import jwt
+def test_search_events_by_name_or_venue(monkeypatch):
+    
 
     db_url = os.environ["TEST_DATABASE_URL"]
     secret = "test-only-signing-key-for-login-tests"
@@ -226,4 +227,15 @@ def test_search_events_by_name(monkeypatch):
             connection.execute(
                 "DELETE FROM events WHERE event_code IN (%s, %s)",
                 (matching_code, other_code),
-            )            
+            ) 
+            
+            venue_response = client.get(
+                "/api/events/search",
+                params={"venue": "Screen 1"},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+        assert venue_response.status_code == 200
+        venue_codes = [event["event_code"] for event in venue_response.json()]
+        assert matching_code in venue_codes
+        assert other_code not in venue_codes                       
