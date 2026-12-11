@@ -221,7 +221,7 @@ function App() {
                   : page}
             </h1>
             {page === "Screenings" && (
-              <form
+              <details className="filter-bar"><summary>Search &amp; filters</summary><form
                 className="filters"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -248,7 +248,7 @@ function App() {
                   </label>
                 ))}
                 <button>Search</button>
-              </form>
+              </form></details>
             )}
             {!loaded ? (
               <p>Loading…</p>
@@ -294,24 +294,28 @@ function App() {
                     <p>No upcoming screenings match your search.</p>
                   )}
                   {events.map((e) => (
-                    <button
-                      key={e.id}
-                      className={"card " + (e.id === selected ? "chosen" : "")}
-                      onClick={() => {
-                        select(e.id);
-                        setQty(1);
-                        report("");
-                      }}
-                    >
-                      <div>
+                    <article key={e.id} className={"card " + (e.id === selected ? "chosen" : "")}>
+                      <div className={"poster art-" + (["thriller","comedy"].includes(e.category.toLowerCase()) ? e.category.toLowerCase() : "drama")} aria-hidden="true" />
+                      <div className="card-copy">
                         <small>{e.category}</small>
                         <h2>{e.name}</h2>
-                        <p>
-                          {e.venue} · {showtime(e.starts_at)}
-                        </p>
+                        <p>{e.venue}</p>
+                        <p>{showtime(e.starts_at)}</p>
+                        <footer>
+                          <strong>{money(e.ticket_price)}</strong>
+                          <button disabled={busy || started(e) || e.seats_available < 1}
+                            aria-label={"Book " + e.name}
+                            onClick={() => {
+                              select(e.id);
+                              setQty(1);
+                              report("");
+                              requestAnimationFrame(() => document.getElementById("ticket-quantity")?.focus());
+                            }}>
+                            {started(e) ? "Started" : e.seats_available < 1 ? "Sold out" : "Book"}
+                          </button>
+                        </footer>
                       </div>
-                      <strong>{money(e.ticket_price)}</strong>
-                    </button>
+                    </article>
                   ))}
                 </section>
                 {selectedEvent && (
@@ -344,6 +348,7 @@ function App() {
                         <input
                           type="number"
                           min="1"
+                          id="ticket-quantity"
                           max={selectedEvent.seats_available}
                           step="1"
                           required

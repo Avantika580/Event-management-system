@@ -72,3 +72,5 @@ ChatGPT and Codex assisted with test design, implementation, debugging, the inte
 One lesson from this implementation is that a successful booking response alone cannot establish inventory correctness. Checking persisted values through a second database connection and racing two customers for one seat makes that assumption testable. The author should add her own reflection before submission.
 
 The prompts folder contains the supplied handoff. Original conversation exports or public share links are still required for each AI session. Add them before submitting.
+
+The visual direction draws on Neal Hampton’s [Daily UI #025 TV App](https://dribbble.com/shots/5837867-Daily-UI-025-TV-App). The catalog uses original AI-generated genre artwork, a per-screening Book control, and a separate quantity confirmation panel.

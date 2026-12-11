@@ -9,3 +9,7 @@ Passed registration, login, admin creation of three screenings, adding two seats
 customer movie search, booking two tickets at ₹200, viewing the original ₹400
 total, cancelling, restoring seven available tickets, and a 390px viewport
 horizontal overflow check. No browser JavaScript errors observed.
+
+TV-inspired visual update: Vite production build passed. Chromium checks with
+sample API responses passed for card selection, quantity focus, ticket total,
+disabled sold-out and started screenings, and 390px filter layout.
