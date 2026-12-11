@@ -77,3 +77,12 @@ def test_login_returns_access_token_for_valid_credentials(monkeypatch):
     assert body["token_type"] == "bearer"
     assert isinstance(body["access_token"], str)
     assert body["access_token"].strip()    
+
+def test_login_returns_role_and_rejects_wrong_password(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("JWT_SECRET_KEY", "local-test-secret-for-authentication")
+    credentials = {"email": f"{uuid4().hex}@example.com", "password": "screening-demo"}
+    with TestClient(app) as client:
+        client.post("/api/auth/register", json=credentials).raise_for_status()
+        assert client.post("/api/auth/login", json={**credentials,"password":"wrong"}).status_code == 401
+        assert client.post("/api/auth/login", json=credentials).json()["role"] == "customer"
