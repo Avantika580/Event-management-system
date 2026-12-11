@@ -111,14 +111,17 @@ def list_upcoming_events():
             "SELECT * FROM events WHERE starts_at > NOW() ORDER BY starts_at, id"
         ).fetchall()
 
-class ScreeningCreate(BaseModel):
+class ScreeningDetails(BaseModel):
     event_code: str = Field(min_length=1)
     name: str = Field(min_length=1)
     venue: str = Field(min_length=1)
     category: str = Field(min_length=1)
     starts_at: AwareDatetime
     ticket_price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
-    seats_available: int = Field(strict=True, ge=0)
+
+
+class ScreeningCreate(ScreeningDetails):
+    seats_available: int = Field(strict=True, ge=0, le=2147483647)
 
 
 def require_admin(customer_id: int = Depends(require_customer_id)):
@@ -266,4 +269,17 @@ def add_seats(event_id: int, request: SeatIncrement):
                                (request.seats,event_id)).fetchone()
         except psycopg.errors.NumericValueOutOfRange:
             raise HTTPException(409, "Seat count exceeds capacity.") from None
+        return existing_event(event)
+
+
+@app.put("/api/events/{event_id}", dependencies=[Depends(require_admin)])
+def update_event(event_id: int, request: ScreeningDetails):
+    with database() as db:
+        try:
+            event = db.execute("""UPDATE events SET event_code=%(event_code)s,name=%(name)s,
+                                category=%(category)s,venue=%(venue)s,starts_at=%(starts_at)s,
+                                ticket_price=%(ticket_price)s WHERE id=%(id)s RETURNING *""",
+                               {**request.model_dump(),"id":event_id}).fetchone()
+        except psycopg.errors.UniqueViolation:
+            raise HTTPException(409, "Event code already in use.") from None
         return existing_event(event)
