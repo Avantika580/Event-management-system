@@ -15,3 +15,15 @@ CREATE TABLE IF NOT EXISTS events (
     ticket_price NUMERIC(10, 2) NOT NULL CHECK (ticket_price >= 0),
     seats_available INTEGER NOT NULL CHECK (seats_available >= 0)
 );
+CREATE TABLE IF NOT EXISTS bookings (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id),
+    event_id BIGINT NOT NULL REFERENCES events(id),
+    tickets INTEGER NOT NULL CHECK (tickets > 0),
+    unit_price NUMERIC(10,2) NOT NULL,
+    total NUMERIC NOT NULL CHECK (total = tickets * unit_price),
+    booked_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed','cancelled'))
+);
+CREATE INDEX IF NOT EXISTS bookings_by_user ON bookings(user_id, booked_at DESC);
+CREATE INDEX IF NOT EXISTS bookings_by_event ON bookings(event_id);

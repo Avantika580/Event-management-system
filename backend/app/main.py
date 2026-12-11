@@ -194,3 +194,29 @@ def search_events(name: str | None = None, venue: str | None = None,
 
     with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
         return connection.execute(query, values).fetchall()
+
+
+class TicketQuantity(BaseModel):
+    tickets: int = Field(strict=True, ge=1, le=2147483647)
+
+
+def database():
+    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
+
+
+@app.post("/api/events/{event_id}/book", status_code=201)
+def book_event(event_id: int, request: TicketQuantity, user_id: int = Depends(require_customer_id)):
+    with database() as db:
+        event = db.execute("SELECT * FROM events WHERE id=%s FOR UPDATE", (event_id,)).fetchone()
+        if not event:
+            raise HTTPException(404, "Screening does not exist.")
+        if event["starts_at"] <= datetime.now(UTC):
+            raise HTTPException(409, "Screening has started.")
+        if event["seats_available"] < request.tickets:
+            raise HTTPException(409, "Insufficient tickets available.")
+        db.execute("UPDATE events SET seats_available=seats_available-%s WHERE id=%s",
+                   (request.tickets, event_id))
+        price = event["ticket_price"]
+        return db.execute("""INSERT INTO bookings(user_id,event_id,tickets,unit_price,total)
+                             VALUES(%s,%s,%s,%s,%s) RETURNING *""",
+                          (user_id,event_id,request.tickets,price,price * request.tickets)).fetchone()
