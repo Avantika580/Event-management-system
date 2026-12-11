@@ -246,3 +246,24 @@ def cancel_booking(booking_id: int, user_id: int = Depends(require_customer_id))
                    (booking["tickets"],booking["event_id"]))
         return db.execute("UPDATE bookings SET status='cancelled' WHERE id=%s RETURNING *",
                           (booking_id,)).fetchone()
+
+
+class SeatIncrement(BaseModel):
+    seats: int = Field(strict=True, gt=0, le=2147483647)
+
+
+def existing_event(event):
+    if not event:
+        raise HTTPException(404, "Screening does not exist.")
+    return event
+
+
+@app.post("/api/events/{event_id}/add-seats", dependencies=[Depends(require_admin)])
+def add_seats(event_id: int, request: SeatIncrement):
+    with database() as db:
+        try:
+            event = db.execute("UPDATE events SET seats_available=seats_available+%s WHERE id=%s RETURNING *",
+                               (request.seats,event_id)).fetchone()
+        except psycopg.errors.NumericValueOutOfRange:
+            raise HTTPException(409, "Seat count exceeds capacity.") from None
+        return existing_event(event)
