@@ -228,3 +228,21 @@ def my_bookings(user_id: int = Depends(require_customer_id)):
         return db.execute("""SELECT b.*, e.name, e.venue, e.starts_at FROM bookings b
                              JOIN events e ON e.id=b.event_id WHERE b.user_id=%s
                              ORDER BY b.booked_at DESC,b.id DESC""",(user_id,)).fetchall()
+
+
+@app.post("/api/bookings/{booking_id}/cancel")
+def cancel_booking(booking_id: int, user_id: int = Depends(require_customer_id)):
+    with database() as db:
+        booking = db.execute("SELECT * FROM bookings WHERE id=%s FOR UPDATE",(booking_id,)).fetchone()
+        if not booking:
+            raise HTTPException(404, "Booking does not exist.")
+        if booking["user_id"] != user_id:
+            raise HTTPException(403, "This booking belongs to another customer.")
+        event = db.execute("SELECT starts_at FROM events WHERE id=%s FOR UPDATE",
+                           (booking["event_id"],)).fetchone()
+        if booking["status"] == "cancelled" or event["starts_at"] <= datetime.now(UTC):
+            raise HTTPException(409, "This booking can no longer be cancelled.")
+        db.execute("UPDATE events SET seats_available=seats_available+%s WHERE id=%s",
+                   (booking["tickets"],booking["event_id"]))
+        return db.execute("UPDATE bookings SET status='cancelled' WHERE id=%s RETURNING *",
+                          (booking_id,)).fetchone()
