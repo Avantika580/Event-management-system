@@ -8,6 +8,7 @@ from pydantic import BaseModel, SecretStr
 from pwdlib import PasswordHash
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from psycopg.rows import dict_row
 
 
 app = FastAPI(title="Movie Ticket Booking")
@@ -100,6 +101,10 @@ def require_customer_id(
         raise unauthorized from None
 
 
+
 @app.get("/api/events", dependencies=[Depends(require_customer_id)])
 def list_upcoming_events():
-    return []
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
+        return connection.execute(
+            "SELECT * FROM events WHERE starts_at > NOW() ORDER BY starts_at, id"
+        ).fetchall()
