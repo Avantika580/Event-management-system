@@ -283,3 +283,13 @@ def update_event(event_id: int, request: ScreeningDetails):
         except psycopg.errors.UniqueViolation:
             raise HTTPException(409, "Event code already in use.") from None
         return existing_event(event)
+
+
+@app.delete("/api/events/{event_id}", status_code=204, dependencies=[Depends(require_admin)])
+def delete_event(event_id: int):
+    with database() as db:
+        try:
+            event = db.execute("DELETE FROM events WHERE id=%s RETURNING id",(event_id,)).fetchone()
+        except psycopg.errors.ForeignKeyViolation:
+            raise HTTPException(409, "Booking history exists for this screening.") from None
+        existing_event(event)
