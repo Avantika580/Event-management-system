@@ -1,9 +1,12 @@
 import os
+from datetime import UTC, datetime, timedelta
 
+import jwt
 import psycopg
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, SecretStr
 from pwdlib import PasswordHash
+
 
 app = FastAPI(title="Movie Ticket Booking")
 password_hasher = PasswordHash.recommended()
@@ -38,3 +41,32 @@ def register_customer(request: RegisterRequest):
 
     customer_id, role = customer
     return {"id": customer_id, "email": email, "role": role}
+
+@app.post("/api/auth/login")
+def login_customer(request: RegisterRequest):
+    email = request.email.strip().lower()
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
+        customer = connection.execute(
+            "SELECT id, password_hash FROM users WHERE email = %s",
+            (email,),
+        ).fetchone()
+
+    if customer is None:
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    customer_id, stored_hash = customer
+    if not password_hasher.verify(request.password.get_secret_value(), stored_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    expires_in = 30 * 60
+    token = jwt.encode(
+        {
+            "sub": str(customer_id),
+            "exp": datetime.now(UTC) + timedelta(seconds=expires_in),
+        },
+        os.environ["JWT_SECRET_KEY"],
+        algorithm="HS256",
+    )
+
+    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in}

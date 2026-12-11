@@ -56,3 +56,24 @@ def test_register_duplicate_email_returns_409_and_keeps_one_customer(monkeypatch
         ).fetchone()[0]
 
     assert count == 1
+
+def test_login_returns_access_token_for_valid_credentials(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-only-signing-key-for-login-tests")
+
+    credentials = {
+        "email": f"customer-{uuid4().hex}@example.com",
+        "password": "ExamplePass123!",
+    }
+
+    with TestClient(app) as client:
+        registration = client.post("/api/auth/register", json=credentials)
+        assert registration.status_code == 201
+
+        response = client.post("/api/auth/login", json=credentials)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert isinstance(body["access_token"], str)
+    assert body["access_token"].strip()    
