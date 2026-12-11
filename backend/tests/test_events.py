@@ -35,7 +35,8 @@ def test_logged_in_customer_can_list_events(monkeypatch):
         )
 
     assert response.status_code == 200
-    assert isinstance(response.json(), list)    
+    assert isinstance(response.json(), list)   
+
 def test_list_events_includes_future_screening_and_excludes_past_one(monkeypatch):
     import jwt
     from datetime import UTC, datetime, timedelta
@@ -83,4 +84,33 @@ def test_list_events_includes_future_screening_and_excludes_past_one(monkeypatch
             connection.execute(
                 "DELETE FROM events WHERE event_code IN (%s, %s)",
                 (future_code, past_code),
-            )    
+            )  
+
+def test_customer_cannot_create_screening(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-only-signing-key-for-login-tests")
+    credentials = {
+        "email": f"customer-{uuid4().hex}@example.com",
+        "password": "ExamplePass123!",
+    }
+
+    with TestClient(app) as client:
+        assert client.post("/api/auth/register", json=credentials).status_code == 201
+        login = client.post("/api/auth/login", json=credentials)
+        assert login.status_code == 200
+
+        response = client.post(
+            "/api/events",
+            headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+            json={
+                "event_code": f"SHOW-{uuid4().hex}",
+                "name": "Evening Show",
+                "venue": "Screen 1",
+                "category": "Drama",
+                "starts_at": "2099-01-01T18:00:00Z",
+                "ticket_price": 200,
+                "seats_available": 50,
+            },
+        )
+
+    assert response.status_code == 403              
