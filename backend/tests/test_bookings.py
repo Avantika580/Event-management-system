@@ -62,3 +62,23 @@ def test_history_is_private_and_keeps_total(cinema):
     assert mine.status_code == 200
     assert [(b["id"],Decimal(str(b["total"]))) for b in mine.json()] == [(booking["id"],400)]
     assert c.client.get("/api/bookings/me",headers=c.other).json() == []
+
+
+def test_cancel_once_by_owner_before_start(cinema):
+    c = cinema
+    path = f"/api/bookings/{book(c).json()['id']}/cancel"
+    assert c.client.post(path,headers=c.other).status_code == 403
+    assert seats(c) == 3
+    assert c.client.post(path,headers=c.customer).status_code == 200
+    assert c.client.post(path,headers=c.customer).status_code == 409
+    assert seats(c) == 5
+    assert c.client.get("/api/bookings/me",headers=c.customer).json()[0]["status"] == "cancelled"
+
+
+def test_late_cancel_keeps_booking(cinema):
+    c = cinema
+    bid = book(c).json()["id"]
+    c.db.execute("UPDATE events SET starts_at=NOW() WHERE id=%s",(c.event,))
+    assert c.client.post(f"/api/bookings/{bid}/cancel",headers=c.customer).status_code == 409
+    assert seats(c) == 3
+    assert c.db.execute("SELECT status FROM bookings WHERE id=%s",(bid,)).fetchone() == ("confirmed",)
