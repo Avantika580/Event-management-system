@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 import os
 from uuid import uuid4
+import psycopg
 
 
 def test_list_events_without_token_returns_401():
@@ -10,7 +11,7 @@ def test_list_events_without_token_returns_401():
         response = client.get("/api/events")
 
     assert response.status_code == 401
-    
+
 def test_logged_in_customer_can_list_events(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
     monkeypatch.setenv("JWT_SECRET_KEY", "test-only-signing-key-for-login-tests")
@@ -35,3 +36,51 @@ def test_logged_in_customer_can_list_events(monkeypatch):
 
     assert response.status_code == 200
     assert isinstance(response.json(), list)    
+def test_list_events_includes_future_screening_and_excludes_past_one(monkeypatch):
+    import jwt
+    from datetime import UTC, datetime, timedelta
+
+    db_url = os.environ["TEST_DATABASE_URL"]
+    secret = "test-only-signing-key-for-login-tests"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("JWT_SECRET_KEY", secret)
+
+    token = jwt.encode(
+        {"sub": "1", "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        secret,
+        algorithm="HS256",
+    )
+
+    suffix = uuid4().hex
+    future_code = f"FUTURE-{suffix}"
+    past_code = f"PAST-{suffix}"
+
+    with psycopg.connect(db_url) as connection:
+        connection.execute(
+            """
+            INSERT INTO events
+                (event_code, name, venue, category, starts_at, ticket_price, seats_available)
+            VALUES
+                (%s, 'Evening Show', 'Screen 1', 'Drama', now() + interval '1 day', 200, 50),
+                (%s, 'Earlier Show', 'Screen 2', 'Comedy', now() - interval '1 day', 150, 30)
+            """,
+            (future_code, past_code),
+        )
+
+    try:
+        with TestClient(app) as client:
+            response = client.get(
+                "/api/events",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+        assert response.status_code == 200
+        returned_codes = [event["event_code"] for event in response.json()]
+        assert future_code in returned_codes
+        assert past_code not in returned_codes
+    finally:
+        with psycopg.connect(db_url) as connection:
+            connection.execute(
+                "DELETE FROM events WHERE event_code IN (%s, %s)",
+                (future_code, past_code),
+            )    
