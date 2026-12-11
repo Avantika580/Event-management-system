@@ -160,15 +160,23 @@ def create_screening(screening: ScreeningCreate):
     return event   
 
 @app.get("/api/events/search", dependencies=[Depends(require_customer_id)])
-def search_events(name: str):
+def search_events(name: str | None = None, venue: str | None = None):
+    conditions = ["starts_at > NOW()"]
+    values = []
+
+    if name:
+        conditions.append("strpos(lower(name), lower(%s)) > 0")
+        values.append(name)
+
+    if venue:
+        conditions.append("lower(venue) = lower(%s)")
+        values.append(venue)
+
+    query = (
+        "SELECT * FROM events WHERE "
+        + " AND ".join(conditions)
+        + " ORDER BY starts_at, id"
+    )
+
     with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
-        return connection.execute(
-            """
-            SELECT *
-            FROM events
-            WHERE starts_at > NOW()
-              AND strpos(lower(name), lower(%s)) > 0
-            ORDER BY starts_at, id
-            """,
-            (name,),
-        ).fetchall() 
+        return connection.execute(query, values).fetchall()
