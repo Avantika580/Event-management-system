@@ -9,7 +9,9 @@ from pwdlib import PasswordHash
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.rows import dict_row
+from decimal import Decimal
 
+from pydantic import AwareDatetime, Field
 
 app = FastAPI(title="Movie Ticket Booking")
 password_hasher = PasswordHash.recommended()
@@ -108,3 +110,51 @@ def list_upcoming_events():
         return connection.execute(
             "SELECT * FROM events WHERE starts_at > NOW() ORDER BY starts_at, id"
         ).fetchall()
+
+class ScreeningCreate(BaseModel):
+    event_code: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    venue: str = Field(min_length=1)
+    category: str = Field(min_length=1)
+    starts_at: AwareDatetime
+    ticket_price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    seats_available: int = Field(strict=True, ge=0)
+
+
+def require_admin(customer_id: int = Depends(require_customer_id)):
+    with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
+        user = connection.execute(
+            "SELECT role FROM users WHERE id = %s",
+            (customer_id,),
+        ).fetchone()
+
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User no longer exists.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if user[0] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required.")
+
+
+@app.post("/api/events", status_code=201, dependencies=[Depends(require_admin)])
+def create_screening(screening: ScreeningCreate):
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
+        event = connection.execute(
+            """
+            INSERT INTO events
+                (event_code, name, venue, category, starts_at, ticket_price, seats_available)
+            VALUES
+                (%(event_code)s, %(name)s, %(venue)s, %(category)s,
+                 %(starts_at)s, %(ticket_price)s, %(seats_available)s)
+            ON CONFLICT (event_code) DO NOTHING
+            RETURNING *
+            """,
+            screening.model_dump(),
+        ).fetchone()
+
+    if event is None:
+        raise HTTPException(status_code=409, detail="Event code already in use.")
+
+    return event    
