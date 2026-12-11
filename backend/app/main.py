@@ -6,6 +6,8 @@ import psycopg
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, SecretStr
 from pwdlib import PasswordHash
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 
 app = FastAPI(title="Movie Ticket Booking")
@@ -70,3 +72,34 @@ def login_customer(request: RegisterRequest):
     )
 
     return {"access_token": token, "token_type": "bearer", "expires_in": expires_in}
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_customer_id(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> int:
+    unauthorized = HTTPException(
+        status_code=401,
+        detail="A valid login token is required.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    if credentials is None:
+        raise unauthorized
+
+    try:
+        payload = jwt.decode(
+            credentials.credentials,
+            os.environ["JWT_SECRET_KEY"],
+            algorithms=["HS256"],
+            options={"require": ["exp", "sub"]},
+        )
+        return int(payload["sub"])
+    except (jwt.InvalidTokenError, ValueError, TypeError):
+        raise unauthorized from None
+
+
+@app.get("/api/events", dependencies=[Depends(require_customer_id)])
+def list_upcoming_events():
+    return []
