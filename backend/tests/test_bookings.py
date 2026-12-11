@@ -52,3 +52,13 @@ def test_two_customers_last_ticket(cinema):
         assert sorted(pool.map(compete, [c.customer, c.other])) == [201,409]
     assert seats(c) == 0
     assert c.db.execute("SELECT count(*) FROM bookings WHERE event_id=%s",(c.event,)).fetchone() == (1,)
+
+
+def test_history_is_private_and_keeps_total(cinema):
+    c = cinema
+    booking = book(c).json()
+    c.db.execute("UPDATE events SET ticket_price=300 WHERE id=%s",(c.event,))
+    mine = c.client.get("/api/bookings/me",headers=c.customer)
+    assert mine.status_code == 200
+    assert [(b["id"],Decimal(str(b["total"]))) for b in mine.json()] == [(booking["id"],400)]
+    assert c.client.get("/api/bookings/me",headers=c.other).json() == []
