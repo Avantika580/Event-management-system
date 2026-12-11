@@ -177,3 +177,53 @@ def test_admin_can_create_screening(monkeypatch):
                 "DELETE FROM events WHERE event_code = %s", (screening["event_code"],)
             )
             connection.execute("DELETE FROM users WHERE email = %s", (email,))
+
+def test_search_events_by_name(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    import jwt
+
+    db_url = os.environ["TEST_DATABASE_URL"]
+    secret = "test-only-signing-key-for-login-tests"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("JWT_SECRET_KEY", secret)
+
+    token = jwt.encode(
+        {"sub": "1", "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        secret,
+        algorithm="HS256",
+    )
+
+    suffix = uuid4().hex
+    movie_name = f"Evening Express {suffix}"
+    matching_code = f"MATCH-{suffix}"
+    other_code = f"OTHER-{suffix}"
+
+    with psycopg.connect(db_url) as connection:
+        connection.execute(
+            """
+            INSERT INTO events
+                (event_code, name, venue, category, starts_at, ticket_price, seats_available)
+            VALUES
+                (%s, %s, 'Screen 1', 'Drama', now() + interval '1 day', 200, 50),
+                (%s, 'Morning Train', 'Screen 2', 'Drama', now() + interval '1 day', 200, 50)
+            """,
+            (matching_code, movie_name, other_code),
+        )
+
+    try:
+        with TestClient(app) as client:
+            response = client.get(
+                "/api/events/search",
+                params={"name": movie_name},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+        assert response.status_code == 200
+        assert [event["event_code"] for event in response.json()] == [matching_code]
+    finally:
+        with psycopg.connect(db_url) as connection:
+            connection.execute(
+                "DELETE FROM events WHERE event_code IN (%s, %s)",
+                (matching_code, other_code),
+            )            
