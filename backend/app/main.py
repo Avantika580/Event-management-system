@@ -1,5 +1,5 @@
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import jwt
 import psycopg
@@ -160,7 +160,10 @@ def create_screening(screening: ScreeningCreate):
     return event   
 
 @app.get("/api/events/search", dependencies=[Depends(require_customer_id)])
-def search_events(name: str | None = None, venue: str | None = None):
+def search_events(name: str | None = None, venue: str | None = None,
+                  category: str | None = None, date_from: date | None = None,
+                  date_to: date | None = None, min_price: Decimal | None = None,
+                  max_price: Decimal | None = None):
     conditions = ["starts_at > NOW()"]
     values = []
 
@@ -171,6 +174,17 @@ def search_events(name: str | None = None, venue: str | None = None):
     if venue:
         conditions.append("lower(venue) = lower(%s)")
         values.append(venue)
+
+    for value, clause in (
+        (category, "lower(category) = lower(%s)"),
+        (date_from, "(starts_at AT TIME ZONE 'UTC')::date >= %s"),
+        (date_to, "(starts_at AT TIME ZONE 'UTC')::date <= %s"),
+        (min_price, "ticket_price >= %s"),
+        (max_price, "ticket_price <= %s"),
+    ):
+        if value is not None:
+            conditions.append(clause)
+            values.append(value)
 
     query = (
         "SELECT * FROM events WHERE "
