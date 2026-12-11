@@ -114,3 +114,57 @@ def test_customer_cannot_create_screening(monkeypatch):
         )
 
     assert response.status_code == 403              
+
+def test_admin_can_create_screening(monkeypatch):
+    db_url = os.environ["TEST_DATABASE_URL"]
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-only-signing-key-for-login-tests")
+
+    email = f"admin-{uuid4().hex}@example.com"
+    credentials = {"email": email, "password": "ExamplePass123!"}
+    screening = {
+        "event_code": f"SHOW-{uuid4().hex}",
+        "name": "Evening Show",
+        "venue": "Screen 1",
+        "category": "Drama",
+        "starts_at": "2099-01-01T18:00:00Z",
+        "ticket_price": 200,
+        "seats_available": 50,
+    }
+
+    try:
+        with TestClient(app) as client:
+            registration = client.post("/api/auth/register", json=credentials)
+            assert registration.status_code == 201
+
+            with psycopg.connect(db_url) as connection:
+                connection.execute(
+                    "UPDATE users SET role = 'admin' WHERE email = %s",
+                    (email,),
+                )
+
+            login = client.post("/api/auth/login", json=credentials)
+            assert login.status_code == 200
+
+            response = client.post(
+                "/api/events",
+                headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+                json=screening,
+            )
+
+        assert response.status_code == 201
+        event_id = response.json()["id"]
+
+        with psycopg.connect(db_url) as connection:
+            saved = connection.execute(
+                "SELECT event_code, ticket_price, seats_available FROM events WHERE id = %s",
+                (event_id,),
+            ).fetchone()
+
+        assert saved == (screening["event_code"], 200, 50)
+    finally:
+        with psycopg.connect(db_url) as connection:
+            connection.execute(
+                "DELETE FROM events WHERE event_code = %s", (screening["event_code"],)
+            )
+            connection.execute("DELETE FROM users WHERE email = %s", (email,))
