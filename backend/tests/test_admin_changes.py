@@ -24,3 +24,21 @@ def test_edit_keeps_code_and_booking_total_and_rejects_collision(cinema):
         assert c.db.execute("SELECT total FROM bookings WHERE event_id=%s",(c.event,)).fetchone() == (400,)
     finally:
         c.db.execute("DELETE FROM events WHERE id=%s",(second["id"],))
+
+
+def test_delete_unbooked_screening(cinema):
+    c = cinema
+    path = f"/api/events/{c.event}"
+    assert c.client.delete(path,headers=c.customer).status_code == 403
+    assert c.client.delete(path,headers=c.admin).status_code == 204
+    assert c.client.delete(path,headers=c.admin).status_code == 404
+
+
+def test_delete_preserves_confirmed_and_cancelled_history(cinema):
+    c = cinema
+    path = f"/api/events/{c.event}"
+    bid = c.client.post(path+"/book",headers=c.customer,json={"tickets":1}).json()["id"]
+    assert c.client.delete(path,headers=c.admin).status_code == 409
+    c.client.post(f"/api/bookings/{bid}/cancel",headers=c.customer).raise_for_status()
+    assert c.client.delete(path,headers=c.admin).status_code == 409
+    assert c.client.get("/api/bookings/me",headers=c.customer).json()[0]["id"] == bid
