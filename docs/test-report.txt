@@ -1,0 +1,11 @@
+Python 3.12.16
+postgres (PostgreSQL) 16.2
+...........................                                              [100%]
+27 passed in 1.50s
+
+Frontend production build: Vite 6.4.6 succeeded.
+Browser smoke test: Chromium with React, FastAPI and a fresh PostgreSQL 16.2 database.
+Passed registration, login, admin creation of three screenings, adding two seats,
+customer movie search, booking two tickets at ₹200, viewing the original ₹400
+total, cancelling, restoring seven available tickets, and a 390px viewport
+horizontal overflow check. No browser JavaScript errors observed.

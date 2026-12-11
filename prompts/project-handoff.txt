@@ -1,0 +1,116 @@
+You’re building a **movie ticket booking system using Test-Driven Development (TDD)**. Each movie screening is one event. You’re building the FastAPI backend first, using PostgreSQL for storage, and testing each behavior before moving to the next.
+
+**Are you documenting while coding?** Partly. Your tests document expected behavior, `schema.sql` documents the database structure, and your Git commits record the Red and Green steps. The conversation confirms those pieces. It does **not** confirm that the README, test report, or required `prompts/` history have been created. The next agent should check those now and maintain them as work continues.
+
+You can give the following handoff to the agent working in your local VS Code repository.
+
+---
+
+# Agent handoff — Movie Ticket Booking System
+
+## 1. What I am building
+
+I am completing the **Incubyte TDD Kata: Event Ticket Booking System**. I chose **movie screenings** as the theme. Each screening has its own event ID, unique event code, movie title, venue, genre, showtime, ticket price, and available seat count. Two showtimes of the same movie are separate events.
+
+Customers register, log in, search screenings, book a quantity of tickets, view their bookings, and cancel before showtime. Admins create, update, and delete screenings and add seats. Keep the assignment’s `/api/events` and `/api/bookings` paths. The scope is general-admission ticket quantities. Assigned seats, payments, QR codes, and temporary reservations are outside my current scope.
+
+## 2. My local environment
+
+| Item | Current setup |
+|---|---|
+| Workspace | `C:\Users\Avantika\OneDrive\Desktop\movie-ticket-booking` |
+| Editor and shell | VS Code, Windows PowerShell |
+| Backend | Python 3.13, FastAPI, Pydantic |
+| Database | PostgreSQL 16 in Docker, accessed with `psycopg` |
+| Authentication | `pwdlib` with Argon2 password hashing, PyJWT with HS256 bearer tokens |
+| Testing | `pytest`, FastAPI `TestClient`, a real PostgreSQL test database |
+| Test database | Container `movie-booking-test-db`, database `movie_booking_test`, host port `5433` |
+| Frontend requirement | React, HTML5, CSS3, Tailwind. Frontend work is pending. |
+
+**Files to inspect first:** `backend/app/main.py`, `backend/schema.sql`, `backend/tests/test_auth.py`, `backend/tests/test_events.py`, and the root `.gitignore`. The Python virtual environment is `backend/.venv`. Tests use `TEST_DATABASE_URL` and set the app’s `DATABASE_URL` and test JWT secret with `monkeypatch`.
+
+## 3. First action — establish the actual checkpoint
+
+From the repository root, run:
+
+```powershell
+git status --short
+git log -12 --oneline
+cd backend
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Read the current files and preserve uncommitted work. The last task discussed was adding **category, date-range, and price-range search**. Instructions for the change were supplied, but I have not reported the final test result. **Check the code and run the suite before deciding where to resume.** The expected count was nine tests both before and after this change because an existing test was extended. The count alone cannot establish which filters work.
+
+If the test database is stopped, start the existing container with `docker start movie-booking-test-db`. Check `TEST_DATABASE_URL` in the current PowerShell session if tests fail during setup. A missing environment variable, import error, or unavailable database is a setup issue. Restore the baseline before starting a new TDD cycle.
+
+## 4. What has been built
+
+| Endpoint | Implementation and test progress |
+|---|---|
+| `POST /api/auth/register` | Creates a customer, normalizes the email, hashes the password, and returns `201`. A duplicate email returns `409` and leaves one account. Tests check the stored role and verify the password hash. |
+| `POST /api/auth/login` | Verifies credentials and returns a signed JWT with the user ID in `sub`, an expiry in `exp`, and `token_type="bearer"`. The successful-login test passed. A wrong-password test was discussed; check whether it exists. |
+| `GET /api/events` | Requires a bearer token. Queries PostgreSQL for `starts_at > NOW()` and orders by `starts_at, id`. Tests cover missing authentication, successful authenticated access, and inclusion of a future screening while excluding a past one. |
+| `POST /api/events` | Requires an admin role looked up in PostgreSQL. A customer gets `403`. An admin gets `201` and a persisted screening. Duplicate event codes return `409` and preserve the original screening. |
+| `GET /api/events/search` | Movie-name and venue search were implemented. Name supports case-insensitive partial matches; venue can be used independently. Verify the latest category, date, and price changes in the working tree. The proposed implementation combines supplied filters with `AND`, uses inclusive price bounds and inclusive UTC calendar dates, and searches upcoming screenings only. |
+
+The database schema introduced so far contains **`users` and `events`**. The booking table and six endpoints below are the remaining backend work identified in our conversation.
+
+## 5. The development method to continue
+
+We use **Red → Green → Refactor**, in small steps. Continue this process locally:
+
+1. **Choose one observable behavior.** For example, booking two of five seats creates one confirmed booking and leaves three seats.
+2. **Write the test first.** Exercise the public API through `TestClient`. For operations that change data, verify the saved result through a separate PostgreSQL connection. Use isolated test records and clean up any rows the test depends on.
+3. **Run the test and inspect the failure.** Confirm it fails for the intended reason. For example, a missing route may return `404` or `405`; an indentation error means the test never ran.
+4. **Commit the Red checkpoint.** Use a descriptive message identifying the behavior.
+5. **Implement enough to satisfy the behavior.** Follow the existing FastAPI and psycopg conventions. Keep authentication and admin checks reusable. When modifying a route, edit its existing definition so FastAPI does not register a duplicate.
+6. **Run the targeted test, then the full suite.** Commit Green after the full suite passes.
+7. **Refactor while Green.** Extract shared fixtures or helpers when they remove real duplication. Rerun the suite after the change.
+8. **Document the increment.** Update relevant README instructions or API examples and record AI assistance. If a new test already passes because the behavior exists, commit it honestly as regression coverage.
+
+For AI-assisted commits, we have used this trailer:
+
+```text
+Co-authored-by: ChatGPT <AI@users.noreply.github.com>
+```
+
+Use the appropriate tool name for the agent doing the work. Preserve existing Git history.
+
+## 6. Remaining API work, in implementation order
+
+First finish or verify the search filters. Then implement the following six endpoints.
+
+| Order | Endpoint | Required behavior |
+|---|---|---|
+| 1 | `POST /api/events/{id}/book` | A signed-in user sends `{"tickets": 2}`. Accept only whole numbers ≥1. Reject insufficient availability and screenings that have started. On success, save a confirmed booking and subtract the seats in one transaction. |
+| 2 | `GET /api/bookings/me` | Return only the logged-in user’s bookings, including confirmed and cancelled records. Preserve the original total even if an admin changes the screening’s ticket price later. |
+| 3 | `POST /api/bookings/{id}/cancel` | Only the booking owner can cancel, and only before showtime. Mark the booking cancelled and restore its tickets in one transaction. A second cancellation must leave availability unchanged. |
+| 4 | `POST /api/events/{id}/add-seats` | Admin only. Accept a positive whole-number seat increment, e.g. `{"seats": 50}`. Increase the current availability by that amount. |
+| 5 | `PUT /api/events/{id}` | Admin only. Update screening details. A screening may keep its own event code. Reject another screening’s code with `409`, leaving the original details intact. Preserve previously recorded booking totals. |
+| 6 | `DELETE /api/events/{id}` | Admin only. Return `204` for successful deletion. We agreed to return `409` if **any** booking exists, including a cancelled booking, so booking history remains available. |
+
+### The next concrete TDD cycle
+
+Once search is Green, start `backend/tests/test_bookings.py` with this scenario:
+
+> Given a signed-in customer and a future screening with **5 seats at ₹200**, when the customer books **2 tickets**, the API confirms the booking, PostgreSQL shows **3 seats remaining**, and the saved booking belongs to that customer and screening with **2 tickets, ₹400 total, a booking timestamp, and `confirmed` status**.
+
+Add the `bookings` table as part of this feature. Store the user and event references, quantity, price at booking, total, timestamp, and status. Use a PostgreSQL transaction with row locking or an atomic conditional update so concurrent requests cannot oversell the last seat.
+
+Follow with tests for zero, negative, fractional, and excessive quantities; past or already-started screenings; and two customers competing for the final seat. For rejected requests, verify **both** that availability stayed unchanged and that no booking was created. For cancellation, verify that tickets are restored exactly once.
+
+Keep the agreed error meanings consistent: `401` for missing or invalid authentication, `403` for a role or ownership violation, `404` for a missing resource, `409` for a conflict with current state, and `422` for invalid input.
+
+## 7. Documentation and final deliverables
+
+Maintain these alongside implementation and verify them before submission:
+
+- **README:** project overview, movie-screening model, backend and frontend setup, environment variable names, database setup, commands to run the app and tests, and final screenshots. Document how to obtain an admin account for a local demo while keeping public registration customer-only.
+- **Reproducible setup:** check whether dependency files are committed. A fresh checkout should be able to install dependencies, create the schema, and run the suite using the README.
+- **AI transparency:** maintain the README section titled **“My AI Usage”** with tools used, how they helped, and your reflection. The assessment requires every AI session used for the project in the root `prompts/` folder as an original export or public share link. **This handoff is useful context, but it cannot substitute for the original chat history.**
+- **Test report:** produce it from an actual final test run and record the result.
+- **Frontend:** after the backend flows work, build registration/login, upcoming screenings and filters, quantity-based booking, My Bookings with cancellation, and admin controls. Disable booking for sold-out or started screenings.
+- **Submission:** provide the public Git repository or Git bundle requested by the assessment.
+
+**Resume point:** inspect the final search change → run the existing suite → finish search if needed → write the first failing booking test → implement the remaining endpoints through TDD.
