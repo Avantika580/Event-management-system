@@ -220,3 +220,11 @@ def book_event(event_id: int, request: TicketQuantity, user_id: int = Depends(re
         return db.execute("""INSERT INTO bookings(user_id,event_id,tickets,unit_price,total)
                              VALUES(%s,%s,%s,%s,%s) RETURNING *""",
                           (user_id,event_id,request.tickets,price,price * request.tickets)).fetchone()
+
+
+@app.get("/api/bookings/me")
+def my_bookings(user_id: int = Depends(require_customer_id)):
+    with database() as db:
+        return db.execute("""SELECT b.*, e.name, e.venue, e.starts_at FROM bookings b
+                             JOIN events e ON e.id=b.event_id WHERE b.user_id=%s
+                             ORDER BY b.booked_at DESC,b.id DESC""",(user_id,)).fetchall()
