@@ -27,3 +27,10 @@ CREATE TABLE IF NOT EXISTS bookings (
 );
 CREATE INDEX IF NOT EXISTS bookings_by_user ON bookings(user_id, booked_at DESC);
 CREATE INDEX IF NOT EXISTS bookings_by_event ON bookings(event_id);
+
+CREATE TABLE IF NOT EXISTS coming_soon (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title_key TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL
+);

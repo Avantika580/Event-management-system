@@ -1,0 +1,19 @@
+/* Preserve the uploaded artwork's aspect ratio inside the full-width banner. */
+.hero.spotlight .landscape .original-photo {
+  width:min(66%, max(595px,46vw)); right:10%; object-fit:cover; object-position:center 32%;
+  mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+}
+.hero.spotlight .landscape .wide {filter:blur(14px) brightness(.74)}
+.spotlight .landscape .wide img {object-position:center}
+.hero.spotlight:has(.landscape):after{
+  background:linear-gradient(90deg,#100918e6, #130917a6 28%,transparent 49%),linear-gradient(0deg,#0d07162b,transparent 24%)
+}
+.landscape-picker{display:grid;gap:9px;border-bottom:1px solid var(--line);padding:12px 0}
+.landscape-picker p{font-size:13px}
+.landscape-picker img{width:100%;max-height:165px;object-fit:contain;border-radius:9px;background:#12121b}
+.landscape-picker button{justify-self:start}
+@media(max-width:720px){
+ .hero.spotlight .landscape .original-photo{width:100%;right:0;object-fit:cover;object-position:center 36%}
+ .hero.spotlight:has(.landscape):after{background:linear-gradient(90deg,#120819cf,transparent 72%),linear-gradient(0deg,#120818aa,transparent)}
+ .hero.spotlight:has(.landscape) .billing{text-shadow:0 2px 5px #000}
+}

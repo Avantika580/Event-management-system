@@ -1,0 +1,79 @@
+/* Schedule and sign-in controls */
+.when{min-width:0;border:1px solid #ffffff30;border-radius:14px;padding:16px;display:grid;gap:12px}
+.when legend,.when strong{color:var(--gold)}
+.when p{font-size:14px;margin:0}
+.time-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.auth .reveal{justify-self:end;background:none;color:var(--gold);border:none;padding:6px;font-size:14px}
+.auth-error,.when [role=alert]{background:#52192d;border-radius:8px;padding:12px;color:#ffd9e1}
+.auth input:user-invalid{border-color:#f16985}
+.ticket[data-status=cancelled] .film-art{filter:grayscale(1);opacity:.55}
+main.booking-history>.list>article.ticket[data-status=cancelled]{background:#171720ef;border-color:#ffffff21;box-shadow:none}
+.ticket[data-status=cancelled] h2,.ticket[data-status=cancelled] strong{color:#afafbe}
+.ticket[data-status=cancelled] strong{text-decoration:line-through}
+/* Ticket perforation and confirmation */
+.stub{margin:auto;width:min(440px,92vw);max-height:90dvh;background:#1c1b29;border:1px solid #ffffff29;padding:0;border-radius:22px;color:white;box-shadow:0 30px 110px #000a}
+.stub::backdrop{background:#050511cc;backdrop-filter:blur(6px)}
+.stub-head{text-align:center;background:linear-gradient(125deg,#402138,#232233);padding:26px 12px}
+.stub-head span{display:grid;place-items:center;border-radius:50%;margin:0 auto 14px;background:#9df1c4;color:#103927;font:bold 28px system-ui;width:52px;height:52px}
+.stub-head h2{margin:6px 0 0;font-size:25px}
+.stub-body{display:grid;grid-template-columns:26% minmax(0,1fr);align-items:center;gap:16px;padding:22px;overflow-wrap:anywhere}
+.stub-body .film-art{aspect-ratio:2/3;width:100%;height:auto;border-radius:8px}
+.stub-body h3{font-size:20px;margin:0}
+.stub-body p,.stub footer p{font-size:14px;margin:6px 0 10px}
+.stub footer{position:relative;display:flex;gap:10px;padding:20px;flex-wrap:wrap;border-top:2px dashed #ffffff36}
+.stub footer:before,.stub footer:after{content:"";position:absolute;top:-11px;width:20px;height:20px;background:#070711;border-radius:100%;left:-10px}
+.stub footer:after{left:auto;right:-10px}
+.stub footer button{flex:1 1 auto;min-height:44px;font-size:14px}
+.stub .danger{color:#ff9fb0;border:1px solid #b14d65;background:#351727}
+@media(prefers-reduced-motion:no-preference){
+ .stub[open] .stub-head span{animation:stamp .38s ease-out}
+ @keyframes stamp{from{transform:scale(.5);opacity:0}65%{transform:scale(1.09)}}
+}
+/* Keep the whole landscape within the foreground layer */
+.hero.spotlight .landscape .original-photo{object-fit:contain;object-position:center;width:60%;right:5%;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.hero.spotlight .reel button{width:44px;height:44px}
+.marquee{position:absolute;inset:0;z-index:-2;display:grid;align-items:center;justify-items:end;padding-right:12%;background:radial-gradient(ellipse at 70% 50%,#e98036,transparent 42%),linear-gradient(110deg,#181223 20%,#6a1841 65%,#203155)}
+.marquee b{font:1000 italic clamp(24px,5.5vw,115px)/1 system-ui;color:#ffdf64;letter-spacing:-.06em;text-shadow:0 3px #ad232c,0 6px #671539,0 12px 30px #23133daa;transform:rotate(-5deg)}
+.marquee i{color:white;font-size:1.3em}
+.cinema .films .list{gap:clamp(14px,1.6vw,26px);justify-content:center}
+.cinema .films .card,.cinema .films .card:hover{flex:1 1 195px;max-width:clamp(215px,19vw,288px);min-width:0}
+.cinema .films .card .film-art{height:clamp(178px,30vh,335px);aspect-ratio:auto;width:100%}
+.cinema .films .card-copy{padding:12px;overflow-wrap:anywhere}
+.card footer button,.screen-row button,.ticket-total button,.refine summary{min-height:44px}
+@media(max-width:930px){
+ .cinema .films .card,.cinema .films .card:hover{flex:0 1 calc(33.33% - 12px)}
+ .browse .movie-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;gap:20px}
+ .browse .movie-tabs button{flex:none;white-space:nowrap;font-size:14px;min-height:44px}
+ .browse .search-box{flex:1;min-width:0;height:44px}
+ .browse .search-box input{min-width:0}
+ .browse .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ .hero.spotlight{padding:22px 4% 72px}
+ .hero.spotlight .landscape .original-photo{width:65%;right:0;object-position:center 20%}
+ .hero.spotlight .billing{max-width:45%;overflow-wrap:anywhere}
+ .hero.spotlight .billing h2{font-size:clamp(19px,5vw,27px)}
+ .hero .billing small{font-size:10px;line-height:1.45}
+ .marquee{padding:0 4% 48px 0}
+ .cinema .films .list{gap:12px}
+ .cinema .films .card,.cinema .films .card:hover{flex:0 1 calc(50% - 6px);padding:0}
+ .cinema .films .card .film-art{height:auto;aspect-ratio:3/4}
+ .cinema .films .card-copy{padding:9px}
+ .screen-row>div:last-child,.ticket-total{grid-column:1/-1;flex-wrap:wrap}
+ .screen-row,.ticket-details,.ticket-total{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:480px){
+ .browse .filters{grid-template-columns:1fr}
+ .browse .filters input{min-width:0;width:100%}
+ main.booking-history>.list>article.ticket .ticket-total button,.screen-row>div:last-child button{width:100%;margin:4px 0 0}
+ .ticket-total,.screen-row>div:last-child{justify-content:space-between}
+ .stub-body{padding:16px;gap:12px}
+}
+.hero.spotlight .landscape .original-photo{
+  width:auto;max-width:60%;right:35%;transform:translateX(50%);
+  mask-image:linear-gradient(90deg,transparent,#000 14%,#000 88%,transparent)
+}
+@media(max-width:720px){
+ .hero.spotlight .landscape .original-photo{max-width:65%;right:32.5%}
+ .browse .movie-tabs{scrollbar-width:thin;scrollbar-color:#695865 transparent}
+}

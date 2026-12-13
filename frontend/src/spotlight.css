@@ -1,0 +1,264 @@
+:root{
+ --bg:#fff8f0;--line:#ebded7;--gold:#ac1730;--action:#c61433;
+ --shadow:0 6px 24px #7837210b,0 2px 4px #78372105;
+ --paper:rgba(255,255,255,.94)
+}
+body{
+ min-height:100vh;isolation:isolate;
+ background:radial-gradient(ellipse at 5% 20%,#ffdcc884,transparent 50%),
+ radial-gradient(ellipse at 92% 88%,#f5bdab63,transparent 49%),#fffaf4;
+ background-attachment:fixed
+}
+body:before,body:after{
+ content:"";position:fixed;width:92px;height:145vh;z-index:-1;pointer-events:none;
+ opacity:.085;transform:rotate(27deg);
+ background:repeating-linear-gradient(#9f1b37 0 8px,transparent 8px 70px) center/68px 100% no-repeat,
+ repeating-linear-gradient(#9f1b37 0 9px,transparent 9px 15px) left/12px 100% no-repeat,
+ repeating-linear-gradient(#9f1b37 0 9px,transparent 9px 15px) right/12px 100% no-repeat;
+ border-inline:4px solid #9f1b37
+}
+body:before{top:-75vh;left:1%}
+body:after{bottom:-75vh;right:1%}
+header,main.cinema,main.cinema:has(.catalog){width:min(94%,1120px);margin-inline:auto}
+header{margin-top:16px;border-radius:18px;background:var(--paper);box-shadow:var(--shadow);border:1px solid #fff;padding:10px 24px}
+.account{right:20px}
+main.cinema,main.cinema:has(.catalog){gap:16px;padding-top:16px}
+.hero.spotlight{
+ background:#2b121f;border-radius:20px;color:white;min-height:228px;
+ position:relative;display:flex;align-items:center;padding:32px 5%;isolation:isolate;
+ margin:0;box-shadow:0 10px 22px #4d0d1e1c
+}
+.hero.spotlight:after,.hero.spotlight:has(.film-art):after{
+ background:linear-gradient(92deg,#200d1cf5 0%,#22111eab 34%,transparent 72%),linear-gradient(0deg,#14071250,transparent 45%)
+}
+.still,.still>img,.wide,.wide .film-art{position:absolute;inset:0;width:100%;height:100%}
+.still{z-index:-2;animation:fade-in .55s ease both}
+.wide{filter:blur(16px) saturate(1.2);transform:scale(1.15);opacity:.86}
+.wide .film-art img{object-position:50% 33%}
+.billing{max-width:57%;overflow-wrap:anywhere}
+.billing small{color:#ffdfc3;font-size:11px;letter-spacing:.12em}
+.hero .billing h2{color:white;font:750 clamp(28px,3.4vw,46px)/1.1 var(--book);text-transform:capitalize;letter-spacing:-.035em;margin:6px 0 20px;animation:rise .42s ease-out}
+.hero .billing button{background:#dc163c;font-size:15px;padding:11px 20px}
+.hero .billing button span{margin-left:8px}
+.soon-label{color:white;font-size:14px}
+.reel{display:flex;align-items:center;gap:5px;position:absolute;bottom:14px;right:18px;background:#190d19bd;border-radius:24px;padding:3px;border:1px solid #ffffff38;backdrop-filter:blur(10px)}
+.hero .reel button{background:none;border:0;color:white;border-radius:50%;font:24px/1 system-ui;width:34px;height:34px;padding:0}
+.hero .reel button:last-child{font:700 13px system-ui}
+.hero .reel span{font:600 12px system-ui;font-variant-numeric:tabular-nums}
+.hero .reel button:hover{background:#ffffff33;color:white}
+.hero button:focus-visible{outline-color:white}
+.browse,.cinema .films,article,aside,.schedule>div,.admin,.auth{box-shadow:var(--shadow);background:var(--paper);border:1px solid var(--line);border-radius:17px}
+.browse{padding:12px 20px;align-items:center}
+.cinema .films{padding:22px}
+.cinema .films .list{display:flex;flex-wrap:wrap;justify-content:center;gap:24px}
+.cinema .films .card,.cinema .films .card:hover{
+ flex:0 1 184px;min-width:0;border-radius:15px;background:white;padding:7px;
+ border:1px solid #efe6e1;box-shadow:0 4px 12px #5918290d;
+ transition:transform .23s ease,box-shadow .23s ease
+}
+.cinema .films .card-copy{padding:10px 4px 4px}
+.cinema .films .card .film-art{aspect-ratio:3/4;border-radius:10px}
+.card .film-art img{transition:transform .38s ease}
+.card-copy .preview-note{color:var(--gold);font-size:12px;background:#fff1ed;border-radius:7px;padding:7px;margin-top:auto;text-align:center}
+.screen-row{box-shadow:none;border-radius:13px;background:#fffcf9;transition:border-color .2s}
+.screen-row:hover{border-color:#d98c99}
+.screen-row h2{text-transform:capitalize}
+.screen-row>div:last-child{padding-inline:20px;border-left:1px dashed #e0cfc9}
+button,input,select{transition:background-color .18s,border-color .18s,box-shadow .18s}
+.auth,.admin,.schedule>div,.cinema>aside,main:not(.cinema)>.list>article{border-top:4px solid var(--action);padding:26px}
+.auth{text-align:center}
+.auth form{text-align:left}
+.auth .eyebrow{margin-top:8px}
+.auth .link{padding:10px}
+.admin form input,.admin select,.auth input,.choices select{background:#fffdfb;min-height:42px}
+.admin .movie-tabs{gap:18px}
+main:not(.cinema)>.list>article{position:relative;border-left:1px solid #ebded7}
+main:not(.cinema)>.list>article button{color:var(--gold);margin-top:12px}
+main:not(.cinema)>.list>p,.films .list>p,.films>div>p{background:#fffaf6;border:1px dashed #e2c6b9;border-radius:12px;width:100%;padding:34px;text-align:center}
+.cinema .films,.auth,.admin,.schedule,main>.list,.cinema>aside{animation:rise .3s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:.45}to{opacity:1}}
+@media(hover:hover){
+ .cinema .films .card:hover,.cinema .films .card:focus-within{transform:translateY(-4px);box-shadow:0 12px 23px #5918291c}
+ .card:hover .film-art img{transform:scale(1.04)}
+ .hero .billing button:hover{background:#b40928}
+}
+@media(max-width:930px){
+ .cinema .films .list{gap:14px}
+ .cinema .films .card,.cinema .films .card:hover{flex-basis:calc((100% - 42px)/4)}
+ .cinema .films{padding:15px}
+ .browse .movie-tabs{justify-content:center}
+}
+@media(max-width:720px){
+ .cinema .films .card,.cinema .films .card:hover{flex-basis:calc((100% - 28px)/3)}
+ header{padding:12px 14px 2px;margin-top:9px}
+ .account{right:14px}
+ .browse{padding:10px;gap:9px}
+ .browse .movie-tabs{justify-content:space-between}
+ .hero.spotlight{min-height:210px;align-items:flex-start;padding:24px 16px 62px}
+ .hero .billing h2{font-size:25px;margin:5px 0 13px}
+ .hero .billing button{padding:10px 12px;font-size:13px}
+ .billing small{font-size:9px}
+ .reel{right:12px;bottom:10px}
+ .screen-row>div:last-child{border:0;padding:0}
+ .auth,.admin,.schedule>div,.cinema>aside,main:not(.cinema)>.list>article{padding:16px}
+}
+@media(max-width:535px){
+ .cinema .films{padding:10px}
+ .cinema .films .list{gap:10px}
+ .cinema .films .card,.cinema .films .card:hover{flex-basis:calc(50% - 5px);padding:5px}
+ .cinema .films .card-copy{padding:8px 2px 2px}
+ .card-copy h2{font-size:15px}
+ .browse .movie-tabs button{font-size:clamp(11px,3.3vw,14px)}
+ .browse .search-box{min-width:117px}
+ .brand{font-size:19px}
+ .hero .billing h2{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .cinema .films .card:hover,.card:hover .film-art img{transform:none}
+}
+.hero.spotlight .reel button{margin:0;display:grid;place-items:center}
+
+
+
+/* Edge-to-edge projection */
+body{background:#ffeae3}
+body:before,body:after{content:none}
+body:before,.wall{
+ content:"";display:block;position:fixed;inset:0;pointer-events:none;z-index:-1;
+ transform:none;opacity:1;height:100%;width:100%;border:0;overflow:hidden;
+ background:linear-gradient(#ffefe9ed,#fff1edce),url('/art/drama.webp') center center/cover no-repeat
+}
+.wall{background:#ffe8dc;animation:fade-in .65s ease}
+.wall .film-art{height:100%;width:100%;opacity:.33;filter:blur(6px);transform:scale(1.04)}
+.wall .film-art img{object-position:50% 32%}
+.wall:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff7f150,transparent,#ffddc870)}
+header{margin:0;width:100%;border-radius:0;padding-inline:3%;background:#fffafaab;backdrop-filter:blur(18px);border:0}
+.account{right:3%}
+main.cinema,main.cinema:has(.catalog){
+ width:100%;max-width:none;padding:0 0 40px;gap:18px
+}
+.cinema>.browse,.cinema>.notice,.cinema>.films,.cinema>.schedule,.cinema>aside,.cinema>p,.cinema>[role=alert]{
+ width:min(94%,1180px);margin-inline:auto
+}
+.cinema>.notice{margin-top:16px}
+.cinema>.browse{background:#fffaf9ad;backdrop-filter:blur(17px);border-color:#ffffffb0;margin-top:20px}
+.cinema>.spotlight~.films{margin-top:0}
+.cinema:has(.spotlight)>.browse{margin-top:0}
+.browse .search-box,.browse .refine summary{background:#fffc;border-color:#61334330}
+.browse .movie-tabs button:not([aria-pressed=true]){color:#3e3541}
+.hero.spotlight{border-radius:0;width:100%;min-height:clamp(220px,17vw,355px);padding-inline:7%;box-shadow:0 3px 10px #36031c12}
+.hero .billing h2{font-size:clamp(32px,3.45vw,64px)}
+.cinema .films{background:none;box-shadow:none;border:0;padding:8px 0 0}
+.cinema .films .list{gap:clamp(18px,2vw,36px)}
+.cinema .films .card,.cinema .films .card:hover{
+ flex-basis:clamp(170px,13vw,200px);background:#fffaf8da;
+ backdrop-filter:blur(14px);padding:2px;box-shadow:0 8px 22px #310e1e25;border:1px solid #fffd
+}
+.cinema .films .card .film-art{border-radius:12px 12px 0 0;aspect-ratio:4/5}
+.cinema .films .card-copy{padding:10px}
+.card-copy small{color:#554954}
+.screen-row{background:#fffdf9e8;box-shadow:var(--shadow)}
+main:not(.cinema)>.list>article,.admin,.auth,.schedule>div,.cinema>aside{background:#fffcfaef;backdrop-filter:blur(16px)}
+@media(min-width:1000px){
+ header nav{position:absolute;left:50%;transform:translateX(-50%);padding:0;gap:3vw}
+ header nav .account{position:fixed;right:auto;left:calc(50% + 47vw - 38px);top:50%;transform:translateY(-50%)}
+}
+@media(max-width:930px){
+ .cinema .films .list{gap:14px}
+ .cinema .films .card,.cinema .films .card:hover{flex-basis:calc(25% - 11px)}
+}
+@media(max-width:720px){
+ .hero.spotlight{min-height:196px;padding:24px 4% 61px}
+ .hero .billing h2{font-size:24px}
+ .cinema .films .card,.cinema .films .card:hover{flex-basis:calc(33.33% - 10px)}
+ .cinema .films .card-copy{padding:8px}
+ main.cinema,main.cinema:has(.catalog){gap:12px}
+ body:before{background-position:15% center}
+}
+@media(max-width:535px){
+ .cinema .films .list{gap:12px}
+ .cinema .films .card,.cinema .films .card:hover{flex-basis:calc(50% - 6px)}
+}
+/* Extend the poster colours under the title. The sharp layer uses the same original file. */
+.hero.spotlight .wide{filter:blur(12px);opacity:1}
+.hero.spotlight .wide .film-art img{object-position:center var(--focus-y)}
+.hero.spotlight .original-photo{
+  object-fit:cover;object-position:center var(--focus-y);left:auto;width:67%;
+  mask-image:linear-gradient(90deg,transparent,#000 25%,#000 94%,transparent)
+}
+.hero.spotlight:has(.film-art):after{
+  background:linear-gradient(90deg,#150914ef 0%,#180b17b0 27%,transparent 63%),
+    linear-gradient(0deg,#15071161,transparent 33%)
+}
+.hero.spotlight .billing{text-shadow:0 1px 6px #12081288;max-width:47%}
+.hero.spotlight .billing h2{color:#fff}
+@media(max-width:720px){
+ .hero.spotlight .original-photo{width:84%;mask-image:linear-gradient(90deg,transparent,#000 40%)}
+ .hero.spotlight:has(.film-art):after{background:linear-gradient(90deg,#170815dc,#1708157d 49%,transparent 75%)}
+ .hero.spotlight .billing{max-width:58%}
+}
+
+/* Screening Room | shared night theme */
+:root {
+  color-scheme:dark;
+  --bg:#0e0e16; --text:#faf9ff; --muted:#c1c1d0;
+  --gold:#ff849a; --action:#cb163e; --line:#404050;
+  --paper:#1b1b27f5; --panel:#222230; --field:#11121c;
+  --shadow:0 10px 32px #05050b42;
+  background:var(--bg);color:var(--text);accent-color:#e12850
+}
+body{background:var(--bg);color:var(--text)}
+body::before{
+  background:linear-gradient(115deg,#090a12e6,#191426d9 55%,#080b15f2),url('/art/drama.webp') center/cover
+}
+body .wall{background:#0b0c15}
+.wall .film-art{opacity:.44;filter:blur(9px) saturate(.92)}
+.wall:after{background:linear-gradient(160deg,#0608129e,#120f2066 50%,#070811c9)}
+header{background:#10111cf2;border-bottom:1px solid #ffffff1c}
+.brand span{background:#fa3c5b}
+nav button{color:#e8e7ee}
+nav button[aria-current],nav button:hover:enabled{color:var(--gold)}
+.account summary{background:#502334;color:#ffe7ec}
+.account button{background:#24232e;box-shadow:0 10px 26px #0006}
+h1,h2,h3,label,strong{color:var(--text)}
+p,.card-copy small,.movie-tabs button,.browse .movie-tabs button:not([aria-pressed=true]){color:var(--muted)}
+.movie-tabs button[aria-pressed=true],.browse .movie-tabs button:hover:enabled,.link,small,.eyebrow{color:var(--gold)}
+.cinema>.browse{background:#141521e8;border-color:#ffffff21}
+.browse .search-box,.browse .refine summary,.admin form input,.admin select,.auth input,.choices select,
+input,select,textarea,option{background:var(--field);border-color:var(--line);color:var(--text)}
+.search-box input,.search-box button{background:transparent;color:var(--text)}
+.search-box input::placeholder,input::placeholder{color:#a9a9bb;opacity:1}
+.refine summary svg{fill:var(--field)}
+.search-box:focus-within,.refine[open] summary,input:focus,select:focus{border-color:var(--gold)}
+input:autofill{box-shadow:inset 0 0 0 100px var(--field);-webkit-text-fill-color:var(--text)}
+input::file-selector-button{background:#303143;color:#f7f6ff;border:0;border-radius:6px;padding:6px 10px;margin-right:8px}
+button{background:var(--panel);color:var(--text);border-color:var(--line)}
+.primary,.card button,.hero .billing button{background:var(--action);color:#fff}
+.primary:hover:enabled,.card button:hover:enabled,.hero .billing button:hover:enabled{background:#ac1235;color:white}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid #ff8ba3;outline-offset:3px}
+.cinema .films .card,.cinema .films .card:hover{
+  background:linear-gradient(140deg,#262633f7,#191924f7);border-color:#ffffff28;
+  box-shadow:0 10px 24px #0004
+}
+.cinema .films .card:hover,.cinema .films .card:focus-within{border-color:#e96c8999;box-shadow:0 12px 26px #0007}
+.card-copy .preview-note{background:#f344651f;color:#ffadbf}
+.screen-row,.admin,.auth,.schedule>div,.cinema>aside,main:not(.cinema)>.list>article{
+  background:linear-gradient(120deg,#242433f5,#181824f7);border-color:#ffffff24;box-shadow:var(--shadow)
+}
+.admin,.auth,.cinema>aside,.schedule>div{border-top-color:var(--action)}
+.screen-row>div:last-child{border-color:#ffffff38}
+.screen-row button:disabled{background:#333340;color:#dfdfe9;opacity:1}
+.screen-row:hover{border-color:#bd576e}
+.schedule article{background:#13141f;border-color:#393948}
+.slots button{background:#272838}
+.slots button[aria-pressed=true]{background:#542138;color:#ffe1e9}
+.cinema>aside hr,.admin form,.poster-picker,.preview-row{border-color:#ffffff29}
+.cinema>aside [aria-live]{background:#ffffff09;padding:14px;border-radius:10px;align-items:center}
+main:not(.cinema)>.list>p,.films .list>p,.films>div>p,.notice{
+  background:#202130f5;color:#f6eff4;border-color:#59596d
+}
+.notice{border-left-color:var(--gold)}
+[role=alert],.poster-picker [role=alert]{background:#391b2b;color:#ffc4cf}
+.admin>button:last-child{color:#ff98ab;background:#f3385a14;border-color:#c1486799}

@@ -120,7 +120,50 @@ def list_upcoming_events():
         ).fetchall()
 
 
+from pathlib import Path
+import hashlib
+import base64
+import tempfile
+from fastapi.responses import FileResponse, Response
+
+
+def poster_file(title):
+    key = hashlib.sha256(" ".join(title.casefold().split()).encode()).hexdigest()
+    return Path(__file__).resolve().parents[1] / "movie-posters" / (key + ".jpg")
+
+
+@app.get("/api/poster")
+def movie_poster(title: str):
+    path = poster_file(title)
+    if not path.is_file():
+        return Response(status_code=204, headers={"Cache-Control":"no-store"})
+    return FileResponse(path, media_type="image/jpeg", headers={
+        "X-Content-Type-Options":"nosniff", "Cache-Control":"no-cache"
+    })
+
+
+def save_poster(details):
+    if details.poster_jpeg is None:
+        return
+    try:
+        data = base64.b64decode(details.poster_jpeg, validate=True)
+        if not data.startswith(bytes.fromhex("ffd8ff")) or not data.endswith(bytes.fromhex("ffd9")):
+            raise ValueError
+    except ValueError:
+        raise HTTPException(422, "Choose a valid poster image.") from None
+    path = poster_file(details.name)
+    path.parent.mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        f.write(data)
+    try:
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 class ScreeningDetails(BaseModel):
+    poster_jpeg: str | None = Field(default=None, max_length=1200000, exclude=True)
     event_code: str = Field(min_length=1)
     name: str = Field(min_length=1)
     venue: str = Field(min_length=1)
@@ -168,6 +211,11 @@ def create_screening(screening: ScreeningCreate):
             screening.model_dump(),
         ).fetchone()
 
+        if event is not None:
+            if event["starts_at"] > datetime.now(UTC):
+                retire_preview(connection, screening.name)
+            save_poster(screening)
+
     if event is None:
         raise HTTPException(status_code=409, detail="Event code already in use.")
 
@@ -197,8 +245,8 @@ def search_events(
 
     for value, clause in (
         (category, "lower(category) = lower(%s)"),
-        (date_from, "(starts_at AT TIME ZONE 'UTC')::date >= %s"),
-        (date_to, "(starts_at AT TIME ZONE 'UTC')::date <= %s"),
+        (date_from, "(starts_at AT TIME ZONE 'Asia/Kolkata')::date >= %s"),
+        (date_to, "(starts_at AT TIME ZONE 'Asia/Kolkata')::date <= %s"),
         (min_price, "ticket_price >= %s"),
         (max_price, "ticket_price <= %s"),
     ):
@@ -324,7 +372,11 @@ def update_event(event_id: int, request: ScreeningDetails):
             ).fetchone()
         except psycopg.errors.UniqueViolation:
             raise HTTPException(409, "Event code already in use.") from None
-        return existing_event(event)
+        existing_event(event)
+        if event["starts_at"] > datetime.now(UTC):
+            retire_preview(db, request.name)
+        save_poster(request)
+        return event
 
 
 @app.delete(
@@ -341,3 +393,71 @@ def delete_event(event_id: int):
                 409, "Booking history exists for this screening."
             ) from None
         existing_event(event)
+
+
+class MoviePreview(BaseModel):
+    name: str = Field(min_length=1)
+    category: str = Field(min_length=1)
+    poster_jpeg: str = Field(min_length=1, max_length=1200000)
+
+
+def lock_movie(db, title):
+    key = " ".join(title.lower().split())
+    db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (key,))
+    return key
+
+
+def retire_preview(db, title):
+    key = lock_movie(db, title)
+    db.execute("DELETE FROM coming_soon WHERE title_key = %s", (key,))
+
+
+@app.get("/api/coming-soon", dependencies=[Depends(require_customer_id)])
+def list_previews():
+    with database() as db:
+        return db.execute(
+            "SELECT id, name, category FROM coming_soon ORDER BY id DESC"
+        ).fetchall()
+
+
+@app.post("/api/coming-soon", status_code=201, dependencies=[Depends(require_admin)])
+def publish_preview(movie: MoviePreview):
+    movie.name = " ".join(movie.name.split())
+    movie.category = movie.category.strip()
+    if not movie.name or not movie.category:
+        raise HTTPException(422, "Enter a movie title and genre.")
+    with database() as db:
+        key = lock_movie(db, movie.name)
+        scheduled = db.execute(
+            """SELECT 1 FROM events WHERE starts_at > NOW()
+               AND lower(trim(regexp_replace(name, '[[:space:]]+', ' ', 'g'))) = %s
+               LIMIT 1""", (key,)
+        ).fetchone()
+        if scheduled:
+            raise HTTPException(409, "This movie already has upcoming screenings.")
+        preview = db.execute(
+            """INSERT INTO coming_soon (title_key, name, category)
+               VALUES (%s, %s, %s) ON CONFLICT (title_key) DO NOTHING
+               RETURNING id, name, category""",
+            (key, movie.name, movie.category),
+        ).fetchone()
+        if preview is None:
+            raise HTTPException(409, "This movie is already in Coming Soon.")
+        save_poster(movie)
+        return preview
+
+
+@app.delete("/api/coming-soon/{preview_id}", status_code=204,
+            dependencies=[Depends(require_admin)])
+def unpublish_preview(preview_id: int):
+    with database() as db:
+        if not db.execute("DELETE FROM coming_soon WHERE id=%s", (preview_id,)).rowcount:
+            raise HTTPException(404, "Preview already removed.")
+
+        
+# --- Serve the built React frontend (production). Keep this at the END of the file. ---
+from fastapi.staticfiles import StaticFiles
+
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
