@@ -178,6 +178,4 @@ Two limits on this record. First, the later interface work (Coming Soon previews
 
 What this project taught me, in one line: a successful booking response proves little by itself. Reading the saved values through a second database connection, and racing two customers for one seat, turns "it seems to work" into something a test can check.
 
-## Credits
 
-The visual direction draws on Neal Hampton's [Daily UI #025 TV App](https://dribbble.com/shots/5837867-Daily-UI-025-TV-App). The catalog uses AI-generated genre artwork, a per-screening Book button and a separate quantity confirmation panel.
