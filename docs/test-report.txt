@@ -1,3 +1,85 @@
+SCREENING ROOM - TEST REPORT
+============================
+
+Latest run: 13 Dec 2026 (fresh checkout of the working tree, clean database)
+
+Environment
+  OS ............ Ubuntu 24.04 (Claude sandbox)
+  Python ........ 3.12.3 (pytest 9.2.0, FastAPI 0.167.0, Pydantic 2.14.4)
+  PostgreSQL .... 16.16, database created with UTF8 encoding, schema.sql applied
+  Node .......... 22.23.5
+  Vite .......... 6.4.6
+
+Backend (pytest, real PostgreSQL, TestClient)
+  Command: python -m pytest -v        (TEST_DATABASE_URL set, see README)
+  Result:  31 passed in 3.17s, 0 failed
+
+    PASS  tests/test_admin_changes.py::test_add_seats
+    PASS  tests/test_admin_changes.py::test_edit_keeps_code_and_booking_total_and_rejects_collision
+    PASS  tests/test_admin_changes.py::test_delete_unbooked_screening
+    PASS  tests/test_admin_changes.py::test_delete_preserves_confirmed_and_cancelled_history
+    PASS  tests/test_auth.py::test_register_saves_customer_and_returns_201
+    PASS  tests/test_auth.py::test_register_duplicate_email_returns_409_and_keeps_one_customer
+    PASS  tests/test_auth.py::test_login_returns_access_token_for_valid_credentials
+    PASS  tests/test_auth.py::test_login_returns_role_and_rejects_wrong_password
+    PASS  tests/test_bookings.py::test_confirm_and_persist_booking
+    PASS  tests/test_bookings.py::test_reject_without_changes[0-422]
+    PASS  tests/test_bookings.py::test_reject_without_changes[-1-422]
+    PASS  tests/test_bookings.py::test_reject_without_changes[1.5-422]
+    PASS  tests/test_bookings.py::test_reject_without_changes[True-422]
+    PASS  tests/test_bookings.py::test_reject_without_changes[2-422]
+    PASS  tests/test_bookings.py::test_reject_without_changes[6-409]
+    PASS  tests/test_bookings.py::test_started_screening
+    PASS  tests/test_bookings.py::test_two_customers_last_ticket
+    PASS  tests/test_bookings.py::test_history_is_private_and_keeps_total
+    PASS  tests/test_bookings.py::test_cancel_once_by_owner_before_start
+    PASS  tests/test_bookings.py::test_late_cancel_keeps_booking
+    PASS  tests/test_create_admin.py::test_create_admin_account
+    PASS  tests/test_events.py::test_list_events_without_token_returns_401
+    PASS  tests/test_events.py::test_logged_in_customer_can_list_events
+    PASS  tests/test_events.py::test_list_events_includes_future_screening_and_excludes_past_one
+    PASS  tests/test_events.py::test_customer_cannot_create_screening
+    PASS  tests/test_events.py::test_admin_can_create_screening
+    PASS  tests/test_events.py::test_search_events_by_name_or_venue
+    PASS  tests/test_filters.py::test_combined_filters_and_inclusive_bounds
+    PASS  tests/test_filters.py::test_midnight_india_is_next_date
+    PASS  tests/test_previews.py::test_preview_permissions
+    PASS  tests/test_previews.py::test_preview_becomes_scheduled
+
+  The 31 results come from 26 test functions; test_reject_without_changes is
+  parametrised over six invalid-quantity cases.
+
+Frontend schedule rules (node:test, no browser needed)
+  Command: node --test tests/screenings.test.mjs      (from frontend/)
+  Result:  3 passed, 0 failed
+    PASS  IST schedule boundaries are inclusive, independent of browser timezone
+    PASS  noon and midnight rollovers
+    PASS  only a repeated trailing city is removed
+
+Frontend production build
+  Command: npm run build            Result: Vite 6.4.6 build succeeded.
+
+Deployment check (serving the build from FastAPI)
+  With frontend/dist present, GET /      -> 200 text/html
+                              GET /docs  -> 200
+                              GET /api/poster?title=unknown -> 204
+  The Docker image itself was NOT built in this run (no Docker in the sandbox).
+  Its two stages were checked separately: the frontend build above, and the
+  backend serving the built files.
+
+Not covered by this run
+  - No browser-driven (end-to-end) test was run this time. The 11 Dec smoke
+    test below is the most recent browser check on record.
+  - The 08:00-19:00 IST showtime window is enforced in the frontend only, so it
+    is tested by the node tests above, not by any API test.
+  - Warning for anyone re-running: if the test database is not UTF8 (for
+    example SQL_ASCII), psycopg returns text columns as bytes and 11 tests fail
+    with errors such as  assert b'customer' == 'customer'. The Postgres Docker
+    image in the README uses UTF8 by default.
+
+
+EARLIER RECORDED RUN (11 Dec 2026, kept for history)
+----------------------------------------------------
 Python 3.12.16
 postgres (PostgreSQL) 16.2
 ...........................                                              [100%]
